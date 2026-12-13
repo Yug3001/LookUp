@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="256" fill="#0d1117"/>
+  <!-- Outer ring accent -->
+  <circle cx="256" cy="256" r="230" fill="none" stroke="#3b6ef8" stroke-width="8" opacity="0.3"/>
+  <!-- Face scan brackets TL -->
+  <path d="M100 140 L100 100 L140 100" stroke="#3b6ef8" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <!-- Face scan brackets TR -->
+  <path d="M412 140 L412 100 L372 100" stroke="#3b6ef8" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <!-- Face scan brackets BL -->
+  <path d="M100 372 L100 412 L140 412" stroke="#3b6ef8" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <!-- Face scan brackets BR -->
+  <path d="M412 372 L412 412 L372 412" stroke="#3b6ef8" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <!-- Face icon -->
+  <circle cx="256" cy="210" r="68" fill="none" stroke="#58a6ff" stroke-width="10"/>
+  <path d="M140 390 Q180 310 256 310 Q332 310 372 390" stroke="#58a6ff" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <!-- Scan line overlay -->
+  <rect x="150" y="240" width="212" height="3" fill="#3b6ef8" rx="2" opacity="0.6"/>
+  <!-- Glow center dot -->
+  <circle cx="256" cy="210" r="14" fill="#3b6ef8" opacity="0.9"/>
+</svg>

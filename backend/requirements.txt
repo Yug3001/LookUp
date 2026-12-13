@@ -1,0 +1,37 @@
+# FastAPI + server
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+pydantic-settings==2.2.1
+
+# Database
+sqlalchemy==2.0.30
+PyMySQL>=1.1.0
+cryptography>=42.0.0
+
+# Authentication
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+
+# Face recognition
+insightface==1.0.1
+onnxruntime==1.18.1         # CPU inference; swap to onnxruntime-gpu for GPU
+
+# Landmark detection
+mediapipe==0.10.35
+
+# Computer vision
+opencv-python-headless==4.9.0.80
+numpy==1.26.4
+
+# Vector similarity search
+faiss-cpu==1.8.0            # swap to faiss-gpu if CUDA is available
+
+# Testing
+pytest==8.2.0
+pytest-asyncio==0.23.6
+
+# Notebooks (optional, for threshold_tuning.ipynb)
+scikit-learn==1.4.2
+matplotlib==3.9.0
+jupyter==1.0.0
