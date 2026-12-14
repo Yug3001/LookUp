@@ -9,6 +9,19 @@ import axios from 'axios'
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 const TOKEN_KEY = 'lookup_jwt'
 
+/**
+ * Convert a stored backend image path (including legacy Windows paths like '.\uploads\gallery\1\a.jpg')
+ * into a clean browser-fetchable URL.
+ */
+export function toImageUrl(imagePath) {
+  if (!imagePath) return null
+  const clean = String(imagePath)
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .replace(/^\/+/, '')
+  return clean ? `${BASE_URL}/${clean}` : null
+}
+
 const client = axios.create({
   baseURL: BASE_URL,
   timeout: 60000,
@@ -108,18 +121,23 @@ export async function enrollIdentity(personName, files) {
   files.forEach((f) => formData.append('files', f))
   const res = await client.post('/api/gallery/enroll', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 180000,
   })
   return res.data
 }
 
-export async function addReferencePhoto(identityId, file) {
+export async function addReferencePhotos(identityId, filesOrFile) {
   const formData = new FormData()
-  formData.append('file', file)
+  const list = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile]
+  list.forEach((f) => formData.append('files', f))
   const res = await client.post(`/api/gallery/${identityId}/add-photo`, formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 180000,
   })
   return res.data
 }
+
+export const addReferencePhoto = addReferencePhotos
 
 export async function getGalleryIdentities() {
   const res = await client.get('/api/gallery')

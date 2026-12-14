@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db import crud
 from app.schemas.review_schema import ReviewDecisionRequest
+from app.utils.file_storage import normalize_media_path
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -36,7 +37,7 @@ def get_review_queue(
             {
                 "id": e.id,
                 "user_id": e.user_id,
-                "image_path": e.image_path,
+                "image_path": normalize_media_path(e.image_path),
                 "matched_identity": e.matched_identity,
                 "similarity_score": e.similarity_score,
                 "threshold_used": e.threshold_used,

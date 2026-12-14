@@ -38,6 +38,7 @@ from app.core.threshold import (
 )
 from app.db import crud
 from app.config import settings
+from app.utils.file_storage import normalize_media_path
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -151,7 +152,14 @@ def run_verification_pipeline(
         return _error_result(DECISION_NO_FACE, str(e), event.id)
 
     # ── Step 7: FAISS Search (normalize_L2 applied inside faiss_manager) ──────
-    candidates = faiss_manager.search(embedding, k=settings.TOP_K_RESULTS)
+    allowed_ids = {
+        identity.id for identity in crud.get_all_gallery_identities(db, gallery_id=gallery_id)
+    }
+    candidates = faiss_manager.search(
+        embedding,
+        k=settings.TOP_K_RESULTS,
+        allowed_identity_ids=allowed_ids,
+    )
 
     if not candidates:
         # Gallery is empty — log and return no match
@@ -172,7 +180,7 @@ def run_verification_pipeline(
         fid = candidate.get("faiss_id")
         if fid is not None:
             emb_row = crud.get_embedding_by_faiss_id(db, fid)
-            candidate["matched_photo_path"] = emb_row.image_path if emb_row else None
+            candidate["matched_photo_path"] = normalize_media_path(emb_row.image_path) if emb_row else None
         else:
             candidate["matched_photo_path"] = None
 

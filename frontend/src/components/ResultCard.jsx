@@ -4,7 +4,7 @@
  * similarity score ring, quality metrics, and top candidates with thumbnails.
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+import { toImageUrl } from '../api/apiClient'
 
 const DECISION_META = {
   MATCH:            { label: 'Match',            emoji: '✓', color: 'var(--match)',     dim: 'var(--match-dim)',     border: 'rgba(34,197,94,0.25)' },
@@ -90,7 +90,7 @@ export default function ResultCard({ result }) {
           <div style={s.heroThumb}>
             {result.matched_photo_path ? (
               <img
-                src={`${API_BASE}/${result.matched_photo_path}`}
+                src={toImageUrl(result.matched_photo_path)}
                 alt="Matched reference"
                 style={s.heroThumbImg}
                 onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex' }}
@@ -199,7 +199,7 @@ export default function ResultCard({ result }) {
                   <div style={s.candidateThumb}>
                     {c.matched_photo_path ? (
                       <img
-                        src={`${API_BASE}/${c.matched_photo_path}`}
+                        src={toImageUrl(c.matched_photo_path)}
                         alt={c.person_name}
                         style={s.candidateThumbImg}
                         onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex' }}

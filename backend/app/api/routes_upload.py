@@ -46,8 +46,7 @@ async def verify_face(
     if len(image_bytes) == 0:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
 
-    await file.seek(0)
-    image_path = save_upload(file, user_id=current_user.id)
+    image_path = save_upload(file, user_id=current_user.id, content=image_bytes)
 
     logger.info(
         f"Verify request — user_id={current_user.id}, "

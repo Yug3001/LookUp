@@ -5,13 +5,18 @@
  *  2. My Verifications — past verification events with results
  */
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import GalleryGrid from '../components/GalleryGrid'
 import EnrollIdentityModal from '../components/EnrollIdentityModal'
-import { getUploadHistory, getGalleryIdentities, deleteGalleryIdentity } from '../api/apiClient'
+import {
+  getUploadHistory,
+  getGalleryIdentities,
+  deleteGalleryIdentity,
+  addReferencePhotos,
+  toImageUrl,
+} from '../api/apiClient'
 
 const PAGE_SIZE = 20
-const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 export default function MyUploads() {
   const [activeTab, setActiveTab] = useState('gallery')
@@ -112,8 +117,9 @@ export default function MyUploads() {
       {showEnrollModal && (
         <EnrollIdentityModal
           onClose={() => setShowEnrollModal(false)}
-          onSuccess={() => {
+          onSuccess={(res) => {
             setShowEnrollModal(false)
+            if (res?.identity_id) setExpandedId(res.identity_id)
             fetchGallery()
           }}
         />
@@ -169,6 +175,10 @@ export default function MyUploads() {
                   isExpanded={expandedId === identity.id}
                   onToggle={() => toggleExpand(identity.id)}
                   onDelete={handleDelete}
+                  onPhotosAdded={() => {
+                    setExpandedId(identity.id)
+                    fetchGallery()
+                  }}
                   deleting={deletingId === identity.id}
                 />
               ))}
@@ -234,19 +244,58 @@ export default function MyUploads() {
 }
 
 /* ── Identity Card Component ─────────────────────────────────── */
-function IdentityCard({ identity, isExpanded, onToggle, onDelete, deleting }) {
+function IdentityCard({ identity, isExpanded, onToggle, onDelete, onPhotosAdded, deleting }) {
   const photos = identity.photos || []
+  const photoCount = identity.photo_count ?? photos.length
   const coverPhoto = photos.find((p) => p.image_path) || null
+  const coverUrl = coverPhoto ? toImageUrl(coverPhoto.image_path) : null
+  const addInputRef = useRef(null)
+  const [adding, setAdding] = useState(false)
+  const [addStatus, setAddStatus] = useState(null)
+
+  const handleAddFiles = async (e) => {
+    const picked = Array.from(e.target.files || [])
+    e.target.value = ''
+    if (picked.length === 0) return
+
+    setAdding(true)
+    setAddStatus(null)
+    try {
+      const res = await addReferencePhotos(identity.id, picked)
+      const skipped = (res.photos_submitted || picked.length) - (res.photos_enrolled || 0)
+      setAddStatus({
+        type: 'success',
+        text: skipped > 0
+          ? `Added ${res.photos_enrolled} of ${res.photos_submitted} photos (${skipped} skipped — no face / low quality).`
+          : `Added ${res.photos_enrolled} photo${res.photos_enrolled !== 1 ? 's' : ''} to gallery.`,
+      })
+      if (onPhotosAdded) onPhotosAdded()
+    } catch (err) {
+      setAddStatus({ type: 'error', text: err.message || 'Failed to add photos.' })
+    } finally {
+      setAdding(false)
+    }
+  }
 
   return (
     <div style={ic.wrapper}>
+      <input
+        ref={addInputRef}
+        type="file"
+        multiple
+        accept="image/*"
+        onChange={handleAddFiles}
+        style={{ display: 'none' }}
+        disabled={adding}
+      />
+
       {/* ── Card Header Row ── */}
       <div style={ic.header} onClick={onToggle} role="button" tabIndex={0}>
         {/* Avatar / Cover Thumbnail */}
         <div style={ic.avatar}>
-          {coverPhoto ? (
+          {coverUrl ? (
             <img
-              src={`${API_BASE}/${coverPhoto.image_path}`}
+              src={coverUrl}
               alt={identity.person_name}
               style={ic.avatarImg}
               onError={(e) => { e.target.style.display = 'none' }}
@@ -263,7 +312,10 @@ function IdentityCard({ identity, isExpanded, onToggle, onDelete, deleting }) {
         <div style={ic.info}>
           <span style={ic.name}>{identity.person_name}</span>
           <span style={ic.meta}>
-            {identity.embedding_count} photo{identity.embedding_count !== 1 ? 's' : ''} enrolled
+            {photoCount} photo{photoCount !== 1 ? 's' : ''} enrolled
+            {identity.embedding_count > photoCount
+              ? ` · ${identity.embedding_count} face embeddings`
+              : ''}
           </span>
           <span style={ic.date}>
             Added {new Date(identity.created_at).toLocaleDateString('en-IN', {
@@ -271,6 +323,18 @@ function IdentityCard({ identity, isExpanded, onToggle, onDelete, deleting }) {
             })}
           </span>
         </div>
+
+        {/* Add Photos button */}
+        <button
+          style={ic.addBtn}
+          onClick={(e) => { e.stopPropagation(); addInputRef.current?.click() }}
+          disabled={adding}
+          title="Add one or more photos to this identity"
+        >
+          {adding
+            ? <span className="spinner" style={{ width: 12, height: 12 }} />
+            : '+ Add Photos'}
+        </button>
 
         {/* Expand chevron */}
         <svg
@@ -295,6 +359,16 @@ function IdentityCard({ identity, isExpanded, onToggle, onDelete, deleting }) {
         </button>
       </div>
 
+      {addStatus && (
+        <div style={{
+          ...ic.statusBanner,
+          color: addStatus.type === 'error' ? 'var(--no-match)' : 'var(--match)',
+          background: addStatus.type === 'error' ? 'var(--no-match-dim)' : 'var(--match-dim)',
+        }}>
+          {addStatus.text}
+        </div>
+      )}
+
       {/* ── Expandable Photos Grid ── */}
       {isExpanded && (
         <div style={ic.photosSection}>
@@ -309,29 +383,32 @@ function IdentityCard({ identity, isExpanded, onToggle, onDelete, deleting }) {
 
           {photos.length === 0 ? (
             <p style={{ color: 'var(--text-muted)', fontSize: 13, padding: '12px 0' }}>
-              No photos stored yet.
+              No photos stored yet — click <strong>+ Add Photos</strong> to upload face photos for this identity.
             </p>
           ) : (
             <div style={ic.photoGrid}>
-              {photos.map((photo, idx) => (
-                <div key={photo.id || idx} style={ic.photoCard}>
-                  {photo.image_path ? (
-                    <img
-                      src={`${API_BASE}/${photo.image_path}`}
-                      alt={`Photo ${idx + 1}`}
-                      style={ic.photoImg}
-                      onError={(e) => {
-                        e.target.style.display = 'none'
-                        e.target.nextSibling.style.display = 'flex'
-                      }}
-                    />
-                  ) : null}
-                  <div style={{ ...ic.photoFallback, display: photo.image_path ? 'none' : 'flex' }}>
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              {photos.map((photo, idx) => {
+                const photoUrl = toImageUrl(photo.image_path)
+                return (
+                  <div key={photo.id || idx} style={ic.photoCard}>
+                    {photoUrl ? (
+                      <img
+                        src={photoUrl}
+                        alt={`Photo ${idx + 1}`}
+                        style={ic.photoImg}
+                        onError={(e) => {
+                          e.target.style.display = 'none'
+                          e.target.nextSibling.style.display = 'flex'
+                        }}
+                      />
+                    ) : null}
+                    <div style={{ ...ic.photoFallback, display: photoUrl ? 'none' : 'flex' }}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </div>
+                    <div style={ic.photoLabel}>Photo {idx + 1}</div>
                   </div>
-                  <div style={ic.photoLabel}>Photo {idx + 1}</div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
@@ -505,6 +582,26 @@ const ic = {
     justifyContent: 'center',
     transition: 'all 0.18s',
     flexShrink: 0,
+  },
+  addBtn: {
+    padding: '7px 12px',
+    background: 'var(--accent-dim)',
+    border: '1px solid var(--accent-glow)',
+    borderRadius: 'var(--radius-sm)',
+    color: 'var(--accent)',
+    fontSize: 12,
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  statusBanner: {
+    padding: '8px 18px',
+    fontSize: 12,
+    fontWeight: 500,
+    borderTop: '1px solid var(--border-subtle)',
   },
 
   /* Photos section (expanded) */

@@ -5,8 +5,7 @@
  */
 
 import { useState } from 'react'
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+import { toImageUrl } from '../api/apiClient'
 
 const DECISION_META = {
   MATCH:            { label: 'Match',            class: 'match'            },
@@ -37,7 +36,7 @@ function ExpandedDetail({ event, onClose }) {
         </div>
         {event.image_path && (
           <img
-            src={`${API_BASE}/${event.image_path}`}
+            src={toImageUrl(event.image_path)}
             alt="uploaded face"
             style={overlay.image}
             onError={(e) => { e.target.style.display = 'none' }}
@@ -93,7 +92,7 @@ export default function GalleryGrid({ events = [] }) {
               <div style={grid.thumb}>
                 {event.image_path ? (
                   <img
-                    src={`${API_BASE}/${event.image_path}`}
+                    src={toImageUrl(event.image_path)}
                     alt=""
                     style={grid.thumbImg}
                     onError={(e) => { e.target.style.display = 'none' }}

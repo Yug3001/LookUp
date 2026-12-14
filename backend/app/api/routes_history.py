@@ -11,6 +11,7 @@ from app.db.session import get_db
 from app.db import crud
 from app.models.user import User
 from app.utils.auth import get_current_user
+from app.utils.file_storage import normalize_media_path
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -46,7 +47,7 @@ def get_my_history(
         "events": [
             {
                 "id": e.id,
-                "image_path": e.image_path,
+                "image_path": normalize_media_path(e.image_path),
                 "gallery_id": e.gallery_id,
                 "gallery_label": current_user.username,
                 "matched_identity": e.matched_identity,
